@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat IA — Inversiones</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#f5f5f5;font-family:-apple-system,'Segoe UI',sans-serif;font-size:13px;color:#1a1a1a}
+#app{max-width:800px;margin:0 auto;height:100vh;display:flex;flex-direction:column;background:#fff;box-shadow:0 0 30px rgba(0,0,0,.08)}
+#hdr{padding:12px 16px;border-bottom:1px solid #e8e8e8;display:flex;align-items:center;gap:10px;flex-shrink:0;background:#fff}
+#hdr .ico{width:32px;height:32px;background:#0078d4;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;flex-shrink:0}
+#hdr .info{flex:1}
+#hdr .title{font-weight:600;font-size:14px}
+#hdr .sub{font-size:11px;color:#888;margin-top:1px}
+#msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.mu{align-self:flex-end;max-width:70%}
+.mu .b{background:#0078d4;color:#fff;padding:10px 14px;border-radius:18px 18px 4px 18px;font-size:13px;line-height:1.5;word-break:break-word}
+.mb{align-self:flex-start;width:100%;max-width:100%}
+.mb .b{background:#f4f4f4;padding:12px 14px;border-radius:4px 18px 18px 18px;font-size:13px;line-height:1.6}
+.ans{white-space:pre-wrap;margin-bottom:8px}
+.cw{position:relative;width:100%;margin-top:8px;border-radius:8px;overflow:hidden}
+.th{display:flex;gap:4px;align-items:center;padding:6px 0}
+.d{width:6px;height:6px;border-radius:50%;background:#aaa;animation:bop 1.2s infinite}
+.d:nth-child(2){animation-delay:.2s}.d:nth-child(3){animation-delay:.4s}
+@keyframes bop{0%,80%,100%{transform:scale(.8);opacity:.4}40%{transform:scale(1.1);opacity:1}}
+#sug{padding:8px 16px 4px;display:flex;flex-wrap:wrap;gap:6px;flex-shrink:0;background:#fff}
+.sb{padding:5px 12px;border:1px solid #d0d0d0;border-radius:16px;background:#fafafa;color:#555;cursor:pointer;font-size:11px;font-family:inherit;transition:all .15s}
+.sb:hover{background:#e8f0fe;color:#0078d4;border-color:#0078d4}
+#bar{padding:10px 12px;border-top:1px solid #e8e8e8;display:flex;gap:8px;align-items:flex-end;background:#fff;flex-shrink:0}
+#inp{flex:1;padding:10px 12px;border:1px solid #d0d0d0;border-radius:20px;font-size:13px;font-family:inherit;outline:none;resize:none;line-height:1.4;max-height:120px;overflow-y:auto}
+#inp:focus{border-color:#0078d4}
+#btn{width:38px;height:38px;border:none;border-radius:50%;background:#0078d4;color:#fff;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s}
+#btn:hover{background:#006abc}
+#btn:disabled{opacity:.4;cursor:not-allowed}
+#empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#aaa;gap:8px;padding:40px 20px;text-align:center}
+#empty .eico{font-size:48px;margin-bottom:8px}
+#empty .et{font-weight:600;color:#888;font-size:15px}
+.demo-warn{background:#fffbe6;border:1px solid #ffe58f;color:#7c5e00;font-size:11px;padding:8px 12px;border-radius:8px;margin:0 16px 8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hdr">
+    <div class="ico">📊</div>
+    <div class="info">
+      <div class="title">Chat IA — Inversiones</div>
+      <div class="sub" id="st">Cargando datos...</div>
+    </div>
+  </div>
+  <div id="msgs">
+    <div id="empty">
+      <div class="eico">💬</div>
+      <div class="et">Pregunta sobre tu portfolio</div>
+      <div style="font-size:12px">Escribe una pregunta abajo y pulsa Enter o el botón enviar</div>
+    </div>
+  </div>
+  <div id="sug"></div>
+  <div id="bar">
+    <textarea id="inp" rows="1" placeholder="Escribe una pregunta..."></textarea>
+    <button id="btn" title="Enviar">➤</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ─── Datos demo ───────────────────────────────────────────────────────────────
+var DEMO_DATOS = [
+  {Concepto:'Trade Republic',Valor:250,Fecha:'2024-01-15',Tipo:'Manual',ValAj:250},
+  {Concepto:'Trade Republic',Valor:250,Fecha:'2024-02-15',Tipo:'Manual',ValAj:250},
+  {Concepto:'Trade Republic',Valor:18,Fecha:'2024-03-01',Tipo:'Dividendo',ValAj:18},
+  {Concepto:'Trade Republic',Valor:250,Fecha:'2024-03-15',Tipo:'Manual',ValAj:250},
+  {Concepto:'Trade Republic',Valor:4.5,Fecha:'2024-04-01',Tipo:'Interes',ValAj:4.5},
+  {Concepto:'Trade Republic',Valor:1.2,Fecha:'2024-04-05',Tipo:'Saveback',ValAj:1.2},
+  {Concepto:'Trade Republic',Valor:250,Fecha:'2024-04-15',Tipo:'Manual',ValAj:250},
+  {Concepto:'Trade Republic',Valor:250,Fecha:'2024-05-15',Tipo:'Manual',ValAj:250},
+  {Concepto:'Trade Republic',Valor:22,Fecha:'2024-06-01',Tipo:'Dividendo',ValAj:22},
+  {Concepto:'Trade Republic',Valor:250,Fecha:'2024-06-15',Tipo:'Manual',ValAj:250}
+];
+var DEMO_RESULTADOS = [
+  {Concepto:'MSCI World ETF',Cant:12.5,PC:85.2,PA:97.4},
+  {Concepto:'S&P 500 ETF',Cant:8.0,PC:110.0,PA:125.3},
+  {Concepto:'Bitcoin',Cant:0.015,PC:28000,PA:65000},
+  {Concepto:'Ethereum',Cant:0.5,PC:1800,PA:3200},
+  {Concepto:'Nvidia ETF',Cant:5,PC:42,PA:68}
+];
+
+var datos = DEMO_DATOS;
+var resultados = DEMO_RESULTADOS;
+
+document.getElementById('st').textContent = 'Modo demo — ' + datos.length + ' mov · ' + resultados.length + ' activos';
+var warn = document.createElement('div');
+warn.className = 'demo-warn';
+warn.innerHTML = '⚠️ Datos de ejemplo. Para conectar tu portfolio real de Inversiones v2, consulta la documentación.';
+document.getElementById('msgs').after(warn);
+
+// ─── System prompt ─────────────────────────────────────────────────────────
+var SYS = 'Eres analista financiero personal del usuario. Tienes acceso a su portfolio de inversiones.\n\n' +
+  'MOVIMIENTOS (' + datos.length + ' filas):\n' + JSON.stringify(datos) + '\n\n' +
+  'POSICIONES ACTUALES:\n' + JSON.stringify(resultados) + '\n\n' +
+  'MEDIDAS DEL MODELO: Total Invertido, Inversión Manual, Saveback Total, Round Up Total, Dividendos, Intereses, Resultado, Ganancias Totales, TIR Anualizada, Rentabilidad Actual Real, Activos en Positivo, Activos en Negativo, % Peso Activo, Staking Total.\n' +
+  'TIPOS DE MOVIMIENTO: Manual, Saveback, Round Up, Dividendo, Interes, Staking, Compra.\n\n' +
+  'Responde SIEMPRE en JSON puro sin texto extra ni backticks:\n' +
+  '{"answer":"texto explicativo en español","chart":null}\n' +
+  'o con gráfico:\n' +
+  '{"answer":"texto","chart":{"type":"bar|line|pie|doughnut","title":"título","labels":["a","b"],"datasets":[{"label":"serie","data":[1,2,3]}]}}\n\n' +
+  'Incluye gráfico cuando el usuario lo pida o cuando visualizar añada valor claro. Para valores únicos usa chart:null.';
+
+// ─── Sugerencias ────────────────────────────────────────────────────────────
+var SUGS = [
+  '¿Cuál es mi rentabilidad actual?',
+  '¿Qué activos tengo en positivo y negativo?',
+  '¿Cuánto he invertido en total?',
+  'Evolución de mi inversión mensual',
+  '¿Cuánto acumulo en dividendos e intereses?',
+  'Distribución por tipo de aportación'
+];
+var sb = document.getElementById('sug');
+SUGS.forEach(function(s) {
+  var b = document.createElement('button');
+  b.className = 'sb'; b.textContent = s;
+  b.onclick = function() { document.getElementById('inp').value = s; send(); };
+  sb.appendChild(b);
+});
+
+// ─── UI helpers ──────────────────────────────────────────────────────────────
+var cnt = 0;
+var inp = document.getElementById('inp');
+var btn = document.getElementById('btn');
+
+inp.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+inp.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+btn.addEventListener('click', send);
+
+function addMsg(role, content) {
+  var em = document.getElementById('empty');
+  if (em) em.remove();
+  var m = document.getElementById('msgs');
+  var div = document.createElement('div');
+  div.className = 'msg ' + role; div.id = 'm' + (++cnt);
+  if (role === 'mu') {
+    div.innerHTML = '<div class="b">' + esc(content) + '</div>';
+  } else {
+    div.innerHTML = '<div class="b"><div class="th"><div class="d"></div><div class="d"></div><div class="d"></div></div></div>';
+  }
+  m.appendChild(div);
+  m.scrollTop = 9999;
+  return cnt;
+}
+
+function render(id, data) {
+  var div = document.getElementById('m' + id);
+  if (!div) return;
+  var b = div.querySelector('.b');
+  var html = '';
+  if (data.answer) html += '<div class="ans">' + esc(data.answer) + '</div>';
+  if (data.chart) {
+    var cid = 'c' + id;
+    var h = (data.chart.type === 'pie' || data.chart.type === 'doughnut') ? 220 : 200;
+    html += '<div class="cw" style="height:' + h + 'px"><canvas id="' + cid + '" role="img" aria-label="' + esc(data.chart.title || 'Gráfico') + '"></canvas></div>';
+  }
+  b.innerHTML = html;
+  if (data.chart) drawChart('c' + id, data.chart);
+  document.getElementById('msgs').scrollTop = 9999;
+}
+
+function drawChart(cid, ch) {
+  var cv = document.getElementById(cid);
+  if (!cv) return;
+  var pal = ['#0078d4','#107c10','#d83b01','#ca5010','#8764b8','#038387','#c239b3','#e74856'];
+  new Chart(cv, {
+    type: ch.type || 'bar',
+    data: {
+      labels: ch.labels || [],
+      datasets: (ch.datasets || []).map(function(ds, i) {
+        return {
+          label: ds.label,
+          data: ds.data,
+          backgroundColor: ch.type === 'line' ? 'transparent' : (ch.type === 'pie' || ch.type === 'doughnut' ? pal : pal[i % pal.length] + '33'),
+          borderColor: (ch.type === 'pie' || ch.type === 'doughnut') ? pal : pal[i % pal.length],
+          borderWidth: 2, fill: false, tension: 0.3,
+          pointRadius: ch.type === 'line' ? 4 : 0
+        };
+      })
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: (ch.datasets || []).length > 1, labels: { boxWidth: 10, font: { size: 11 }, color: '#555' } },
+        title: { display: !!ch.title, text: ch.title || '', font: { size: 12, weight: '500' }, color: '#333' }
+      },
+      scales: (ch.type === 'pie' || ch.type === 'doughnut') ? {} : {
+        x: { ticks: { font: { size: 10 }, color: '#888' }, grid: { color: 'rgba(0,0,0,0.05)' } },
+        y: { ticks: { font: { size: 10 }, color: '#888' }, grid: { color: 'rgba(0,0,0,0.05)' } }
+      }
+    }
+  });
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ─── API call ─────────────────────────────────────────────────────────────────
+var sending = false;
+
+function send() {
+  var q = inp.value.trim();
+  if (!q || sending) return;
+  sending = true;
+  inp.value = ''; inp.style.height = 'auto';
+  btn.disabled = true;
+
+  var uid = addMsg('mu', q);
+  var bid = addMsg('mb', '');
+
+  fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1200,
+      system: SYS,
+      messages: [{ role: 'user', content: q }]
+    })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    var t = (d.content || []).find(function(b) { return b.type === 'text'; });
+    var raw = t ? t.text : '{}';
+    var parsed;
+    try { parsed = JSON.parse(raw); }
+    catch(e) {
+      var mx = raw.match(/\{[\s\S]*\}/);
+      parsed = mx ? JSON.parse(mx[0]) : { answer: raw, chart: null };
+    }
+    render(bid, parsed);
+  })
+  .catch(function(e) {
+    render(bid, { answer: 'Error: ' + e.message, chart: null });
+  })
+  .finally(function() {
+    sending = false; btn.disabled = false; inp.focus();
+  });
+}
+</script>
+</body>
+</html>
